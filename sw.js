@@ -1,7 +1,7 @@
 // Dayfold PWA service worker: offline support + fast updates.
 // The page itself is network-first (so a new deploy shows up right
 // away), hashed assets are cache-first (their names change per build).
-const VERSION = "dayfold-6a952532ee";
+const VERSION = "dayfold-2cfcf40ec1";
 const FILES = [
   ".",
   "index.html",
@@ -10,8 +10,8 @@ const FILES = [
   "icon-192.png",
   "apple-touch-icon.png",
   "assets/billy-zkavvney.webp",
+  "assets/index-68msgdes.js",
   "assets/index-b7jxmmjy.css",
-  "assets/index-jytxysff.js",
   "assets/mobius-4197dtep.webp",
   "assets/roki-fng7h0bc.webp",
   "assets/thor-ndthn2dw.webp",
