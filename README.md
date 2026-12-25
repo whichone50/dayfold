@@ -44,8 +44,8 @@ GitHub Pages（無料）に置いて、iPhoneのホーム画面に追加する�
 1. 作ったリポジトリの画面で「uploading an existing file」というリンクを押す
    （見つからなければ「Add file」→「Upload files」）。
 2. このフォルダの中身を**全部**ドラッグ＆ドロップする。
-   - `index.html` / `manifest.webmanifest` / `sw.js` / `icon.png` / `icon-192.png` /
-     `apple-touch-icon.png` / `README.md` と、`assets` フォルダごと。
+   - `index.html` / `manifest.webmanifest` / `sw.js` / `icon-v4.png` / `icon-192-v4.png` /
+     `apple-touch-icon-v4.png` / `README.md` と、`assets` フォルダごと。
    - フォルダ自体ではなく、**中身**を入れるのがポイント。`index.html` が一番上の階層にある状態にしよう。
 3. 下の「Commit changes」を押す。
 
@@ -106,9 +106,10 @@ GitHub Pagesは裏側のプログラムが動かせないから、キーをコ�
 ## 更新したくなったら
 GitHubのリポジトリで、新しいファイルを「Add file」→「Upload files」で上書きアップするだけ。
 次に開いたときに新しい版になるよ（古い版のままのときは、ブラウザで再読み込みしてみよう）。
+ホーム画面のアイコンだけは端末に残るから、アイコンが古いままのときは一度ホーム画面から消して、Safariから追加し直してね。
 
 ## ファイルの説明
 - `index.html` … アプリの入口
 - `assets/` … アプリ本体（Space版と同じ画面のコード）と、ロキ・ソー・メビウス・ビリーの画像
 - `manifest.webmanifest` / `sw.js` … ホーム画面アプリ化とオフライン対応の設定
-- `icon.png` ほか … アイコン
+- `icon-v4.png` ほか … アイコン
