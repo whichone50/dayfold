@@ -1,21 +1,17 @@
 // Dayfold PWA service worker: offline support + fast updates.
-// The page itself is network-first (so a new deploy shows up right
-// away), hashed assets are cache-first (their names change per build).
-const VERSION = "dayfold-b2929cf4b1";
+// The whole app is the single index.html (JS/CSS/images/fonts
+// embedded), so updating the site is uploading that one file; the
+// page is network-first, meaning a fresh upload shows up on the next
+// open even when sw.js itself was not re-uploaded, and the cached
+// copy keeps the app working offline. Manifest/icons are cache-first.
+const VERSION = "dayfold-36feb968d3";
 const FILES = [
   ".",
   "index.html",
   "manifest.webmanifest",
   "icon-v4.png",
   "icon-192-v4.png",
-  "apple-touch-icon-v4.png",
-  "assets/billy-zkavvney.webp",
-  "assets/index-7hkvf0a9.js",
-  "assets/index-yppmaxdt.css",
-  "assets/mobius-4197dtep.webp",
-  "assets/roki-fng7h0bc.webp",
-  "assets/thor-ndthn2dw.webp",
-  "assets/tva-office-a7mnvm3a.webp"
+  "apple-touch-icon-v4.png"
 ];
 
 self.addEventListener("install", (e) => {
@@ -56,7 +52,7 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  // Same-origin files and map tiles: cache-first, then network.
+  // Manifest/icons and map tiles: cache-first, then network.
   if (url.origin === self.location.origin || url.hostname === "tile.openstreetmap.org") {
     e.respondWith(
       caches.match(e.request, { ignoreSearch: true }).then(
