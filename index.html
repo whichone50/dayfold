@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="ja" data-theme="tva">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dayfold</title>
+<meta name="description" content="ロキ・ソー・メビウスと過ごす、予定・やること・にっき・たび・うんせいのアプリ">
+<meta name="theme-color" content="#e9dec7">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Dayfold">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="dayfold.css">
+<style>
+/* Standalone PWA layout (the Space used Tailwind utilities; here plain CSS
+   on top of dayfold.css theme tokens, so all 4 themes still work). */
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:linear-gradient(180deg,var(--bg),var(--bg2));color:var(--text)}
+button{cursor:pointer;color:inherit;background:none;border:none}
+input,textarea,select{color:var(--text);background:var(--input-bg);border:1px solid var(--border-soft);border-radius:12px;padding:10px 12px;font-size:15px;width:100%}
+input::placeholder,textarea::placeholder{color:var(--placeholder)}
+#app{max-width:520px;margin:0 auto;padding:14px 16px 110px;position:relative}
+.topbar{display:flex;justify-content:flex-end;align-items:center;min-height:44px}
+.icon-btn{width:44px;height:44px;border-radius:999px;border:1px solid var(--border);background:var(--surface-solid);font-size:19px;line-height:1}
+.screen{display:none}
+.screen.active{display:block;animation:fadeup .45s ease-out both}
+.script{font-family:"Pinyon Script",YuGothic,"Yu Gothic","游ゴシック体",cursive;color:var(--script);font-size:34px;line-height:1.1}
+.card{background:var(--surface-solid);border:1px solid var(--border);border-radius:16px;padding:16px;margin:14px 0}
+.card h3{margin:0 0 10px;font-size:15px;font-weight:400}
+.muted{color:var(--dim);font-size:13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;border:1px solid var(--border);background:var(--surface-solid);padding:9px 18px;font-size:14px;min-height:40px}
+.btn-accent{background:var(--accent);color:var(--on-accent);border-color:var(--border)}
+.btn:active{transform:scale(.97)}
+.chip{border-radius:999px;border:1px solid var(--border-soft);background:var(--chip);padding:7px 14px;font-size:13px;min-height:36px}
+.chip.on{background:var(--accent);color:var(--on-accent);border-color:var(--border)}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.row .btn,.row .chip{flex:0 0 auto}
+label.f{display:block;font-size:12px;color:var(--dim);margin:12px 0 5px}
+ul.list{list-style:none;margin:0;padding:0}
+ul.list li{display:flex;gap:10px;align-items:center;padding:11px 2px;border-bottom:1px solid var(--line-soft)}
+ul.list li:last-child{border-bottom:none}
+.del{color:var(--dim);font-size:17px;padding:6px;flex:0 0 auto}
+.done-txt{text-decoration:line-through;opacity:.55}
+input[type=checkbox].cute{appearance:none;width:24px;height:24px;flex:0 0 auto;border-radius:8px;border:1.5px solid var(--border);background:var(--input-bg);cursor:pointer;padding:0}
+input[type=checkbox].cute:checked{background-color:var(--accent)}
+/* home */
+.clock{text-align:center;margin:6px 0 2px}
+.clock .date{font-family:"Cormorant Garamond",serif;font-size:17px;letter-spacing:.06em}
+.clock .time{font-family:"Playfair Display",serif;font-weight:700;font-size:64px;line-height:1.05}
+.clock .wd{font-size:30px}
+.hall{position:relative;border:1px solid var(--border);border-radius:16px;overflow:hidden;background:var(--hero-bg);padding:18px 12px 14px;margin:14px 0}
+.hall::before{content:"";position:absolute;inset:0;background:url("assets/tva-office.webp") center/cover;opacity:var(--hero-img-opacity)}
+.hall::after{content:"";position:absolute;inset:0;background:var(--hero-veil)}
+.hall>*{position:relative;z-index:1}
+.bubble{background:var(--bubble);border:1px solid var(--border-soft);border-radius:16px;padding:11px 14px;font-size:14px;line-height:1.6;min-height:48px}
+.plushies{display:flex;justify-content:center;align-items:flex-end;gap:6px;margin-top:8px}
+.plush{text-align:center;flex:1;max-width:150px}
+.plush img{width:100%;height:150px;object-fit:contain;filter:var(--mascot-filter);animation:floaty 4.5s ease-in-out infinite}
+.plush:nth-child(2) img{animation-delay:1.2s}.plush:nth-child(3) img{animation-delay:2.1s}
+.plush .name{display:inline-block;margin-top:2px;padding:3px 14px;border-radius:999px;border:1px solid var(--border-soft);background:var(--surface-solid);font-family:"Roboto",YuGothic,sans-serif;font-style:italic;font-size:13px}
+.meter{height:10px;border-radius:999px;background:var(--track);overflow:hidden}
+.meter i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--meter-to));transition:width .5s ease}
+.sparkle{color:var(--sparkle)}
+/* bottom nav */
+nav#tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;display:flex;gap:2px;background:var(--surface-solid);border:1px solid var(--border);border-radius:999px;padding:6px;box-shadow:0 10px 26px rgba(0,0,0,.18);max-width:calc(100vw - 20px)}
+nav#tabbar button{border-radius:999px;padding:8px 13px;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:56px;color:var(--dim)}
+nav#tabbar button .ic{font-size:18px;line-height:1}
+nav#tabbar button.on{background:var(--accent);color:var(--on-accent)}
+/* menu sheet */
+#sheet-wrap{position:fixed;inset:0;z-index:40;display:none}
+#sheet-wrap.open{display:block}
+#sheet-bg{position:absolute;inset:0;background:rgba(0,0,0,.35)}
+#sheet{position:absolute;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;background:var(--surface-solid);border:1px solid var(--border);border-bottom:none;border-radius:20px 20px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom));animation:fadeup .3s ease-out both;max-height:88dvh;overflow:auto}
+.menu-btn{display:flex;width:100%;justify-content:space-between;align-items:center;padding:13px 4px;border-bottom:1px solid var(--line-soft);font-family:"Roboto",YuGothic,sans-serif;font-style:italic;font-size:16px;text-align:left}
+.themes{display:flex;gap:8px;margin:10px 0 4px}
+.themes button{flex:1;border:1px solid var(--border-soft);border-radius:14px;padding:10px 4px;font-size:12px;background:var(--chip)}
+.themes button.on{outline:2px solid var(--accent2);outline-offset:1px}
+.themes .dots{display:flex;justify-content:center;gap:4px;margin-bottom:6px}
+.themes .dots i{width:14px;height:14px;border-radius:999px;border:1px solid rgba(0,0,0,.2)}
+/* chat */
+#chat-log{display:flex;flex-direction:column;gap:10px;padding:6px 0 14px}
+.msg{max-width:82%;padding:10px 14px;border-radius:18px;font-size:14px;line-height:1.6;border:1px solid var(--border-soft)}
+.msg .who{font-size:11px;color:var(--dim);margin-bottom:2px}
+.msg.user{align-self:flex-end;background:var(--accent);color:var(--on-accent);border-bottom-right-radius:6px}
+.msg.char{align-self:flex-start;background:var(--bubble);border-bottom-left-radius:6px}
+#chat-form{position:sticky;bottom:92px;display:flex;gap:8px;background:var(--surface-solid);border:1px solid var(--border);border-radius:999px;padding:6px}
+#chat-form input{border:none;background:transparent;flex:1}
+#chat-form input:focus{outline:none}
+/* fortune */
+.tarot{background:var(--tarot-bg);border:1px solid var(--border);border-radius:16px;padding:22px 16px;text-align:center}
+.tarot .cardname{font-family:"Playfair Display",serif;font-size:26px;margin:6px 0}
+.billy{width:150px;height:150px;object-fit:contain;filter:var(--billy-filter)}
+.billy-disc{background:var(--billy-disc);border-radius:999px;width:190px;height:190px;margin:0 auto;display:flex;align-items:center;justify-content:center}
+/* trip */
+.trip-hero{background:var(--trip-paper);border:1px solid var(--border);border-radius:16px;padding:20px 16px;text-align:center}
+.trip-hero .dest{font-family:"Allura",cursive;font-size:46px;color:var(--script);line-height:1.1}
+.datestrip{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px}
+.datestrip button{flex:0 0 auto;width:52px;border:1px solid var(--border-soft);border-radius:14px;background:var(--chip);padding:8px 0;font-family:"Jost",sans-serif}
+.datestrip button.on{background:var(--accent);color:var(--on-accent)}
+.datestrip .dow{font-size:11px;display:block}
+.datestrip .dnum{font-size:18px;display:block}
+.empty{text-align:center;color:var(--dim);font-size:13px;padding:16px 0}
+a{color:var(--accent2)}
+h2.title{margin:4px 0 0;font-weight:400}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar"><button class="icon-btn" id="menu-btn" aria-label="メニュー">☰</button></div>
+
+  <!-- HOME -->
+  <section class="screen" id="screen-home">
+    <div class="clock">
+      <div class="date" id="clock-date"></div>
+      <div class="time"><span id="clock-h"></span><span class="anim-colon">:</span><span id="clock-m"></span></div>
+      <div class="script wd home-weekday" id="clock-wd"></div>
+    </div>
+    <div class="hall grain">
+      <div class="bubble" id="home-bubble"></div>
+      <div class="plushies" id="plushies"></div>
+      <div class="row" style="margin-top:14px">
+        <div>
+          <div class="muted">なかよし <span class="sparkle">✦</span> <span id="nakayoshi-num"></span></div>
+          <div class="meter" style="margin-top:5px"><i id="nakayoshi-bar"></i></div>
+        </div>
+        <button class="btn btn-accent" id="oyatsu-btn">おやつをあげる</button>
+      </div>
+      <div class="muted" style="margin-top:8px" id="visit-line"></div>
+    </div>
+    <div class="card">
+      <h3>今日の予定 <span class="script" style="font-size:20px">Today</span></h3>
+      <ul class="list" id="today-list"></ul>
+      <button class="btn" data-go="schedule" style="margin-top:10px">予定をみる</button>
+    </div>
+    <div class="card" id="home-trip"></div>
+    <div class="row">
+      <button class="btn" data-go="todo" id="home-todo-btn">やること</button>
+      <button class="btn" data-go="fortune">うんせい</button>
+      <button class="btn" data-go="chat">3人と話す</button>
+    </div>
+  </section>
+
+  <!-- SCHEDULE -->
+  <section class="screen" id="screen-schedule">
+    <div class="script">Schedule</div><h2 class="title">予定</h2>
+    <div class="datestrip" id="date-strip" style="margin-top:14px"></div>
+    <div class="card">
+      <h3 id="sched-heading"></h3>
+      <ul class="list" id="sched-list"></ul>
+    </div>
+    <div class="card">
+      <h3>予定を追加しよう</h3>
+      <label class="f">日付</label><input type="date" id="sched-date">
+      <div class="row">
+        <div><label class="f">開始</label><input type="time" id="sched-start"></div>
+        <div><label class="f">終了</label><input type="time" id="sched-end"></div>
+      </div>
+      <label class="f">タイトル</label><input id="sched-title" placeholder="たとえば、映画">
+      <label class="f">メモ</label><input id="sched-note" placeholder="持ち物など">
+      <button class="btn btn-accent" id="sched-add" style="margin-top:14px;width:100%">追加する</button>
+    </div>
+  </section>
+
+  <!-- TODO -->
+  <section class="screen" id="screen-todo">
+    <div class="script">To do</div><h2 class="title">やること</h2>
+    <p class="muted" id="todo-count"></p>
+    <div class="card"><ul class="list" id="todo-list"></ul></div>
+    <div class="row">
+      <input id="todo-input" placeholder="やることを書こう">
+      <button class="btn btn-accent" id="todo-add">追加</button>
+    </div>
+  </section>
+
+  <!-- DIARY -->
+  <section class="screen" id="screen-diary">
+    <div class="script">Diary</div><h2 class="title">にっき</h2>
+    <div class="card">
+      <label class="f">日付</label><input type="date" id="diary-date">
+      <label class="f">気分</label><div class="row" id="diary-mood" style="flex-wrap:wrap"></div>
+      <label class="f">体調</label><div class="row" id="diary-condition" style="flex-wrap:wrap"></div>
+      <label class="f">睡眠</label><div class="row" id="diary-sleep" style="flex-wrap:wrap"></div>
+      <label class="f">今日のこと</label>
+      <textarea id="diary-body" rows="4" placeholder="今日あったことを書こう"></textarea>
+      <button class="btn btn-accent" id="diary-save" style="margin-top:14px;width:100%">保存する</button>
+      <p class="muted" id="diary-saved" style="text-align:center"></p>
+    </div>
+    <div class="card"><h3>これまでのにっき</h3><ul class="list" id="diary-list"></ul></div>
+  </section>
+
+  <!-- TRIP -->
+  <section class="screen" id="screen-trip">
+    <div class="script">Trip</div><h2 class="title">たび</h2>
+    <div class="trip-hero" style="margin-top:14px">
+      <div class="dest" id="trip-dest-view">Next trip</div>
+      <div class="muted" id="trip-dates-view"></div>
+      <div class="muted" id="trip-count-view"></div>
+    </div>
+    <div class="card">
+      <h3>旅のきほん</h3>
+      <label class="f">行き先</label><input id="trip-destination" placeholder="たとえば、KOREA">
+      <div class="row">
+        <div><label class="f">出発</label><input type="date" id="trip-start"></div>
+        <div><label class="f">帰り</label><input type="date" id="trip-end"></div>
+      </div>
+      <label class="f">だれと</label><input id="trip-companion" placeholder="ひとり、友だち、家族…">
+      <label class="f">ホテル</label><input id="trip-hotel" placeholder="ホテル名">
+      <label class="f">地図</label>
+      <div class="row" id="map-provider">
+        <button class="chip" data-map="google">Google マップ</button>
+        <button class="chip" data-map="naver">NAVER マップ</button>
+      </div>
+      <button class="btn btn-accent" id="trip-save" style="margin-top:14px;width:100%">保存する</button>
+    </div>
+    <div class="card">
+      <h3>旅程</h3>
+      <ul class="list" id="itin-list"></ul>
+      <div class="row" style="margin-top:12px">
+        <input type="time" id="itin-time" style="flex:0 0 118px">
+        <input id="itin-title" placeholder="なにをする？">
+      </div>
+      <div class="row" style="margin-top:8px">
+        <input id="itin-place" placeholder="場所（地図で開けるよ）">
+        <button class="btn btn-accent" id="itin-add">追加</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>持ち物</h3>
+      <div class="row" id="bag-tabs" style="margin-bottom:8px">
+        <button class="chip" data-bag="suitcase">スーツケース</button>
+        <button class="chip" data-bag="carryon">機内持ち込み</button>
+      </div>
+      <ul class="list" id="pack-list"></ul>
+      <div class="row" style="margin-top:12px">
+        <input id="pack-input" placeholder="持ち物を書こう">
+        <button class="btn btn-accent" id="pack-add">追加</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>旅が終わったら</h3>
+      <label class="f">思い出</label>
+      <textarea id="trip-memory" rows="3" placeholder="いちばん楽しかったこと"></textarea>
+      <button class="btn" id="trip-archive" style="margin-top:12px;width:100%">昔の旅に保存する</button>
+      <ul class="list" id="past-list" style="margin-top:10px"></ul>
+    </div>
+  </section>
+
+  <!-- FORTUNE -->
+  <section class="screen" id="screen-fortune">
+    <div class="script">Fortune</div><h2 class="title">うんせい</h2>
+    <p class="muted">タロット1枚引き。カードは日付で決まるから、今日は今日の1枚だよ。</p>
+    <div class="tarot">
+      <div class="billy-disc"><img class="billy" src="assets/billy.webp" alt="ビリー"></div>
+      <div class="muted" id="tarot-num"></div>
+      <div class="cardname" id="tarot-name"></div>
+      <div class="bubble" id="tarot-advice" style="text-align:left"></div>
+    </div>
+  </section>
+
+  <!-- CHAT -->
+  <section class="screen" id="screen-chat">
+    <div class="script">Chat</div><h2 class="title">ロキ・ソー・メビウス</h2>
+    <p class="muted"><span class="font-italic-serif">Online</span> ・
+      <button id="chat-clear" class="font-italic-serif" style="color:var(--accent2);padding:4px">Clear history</button></p>
+    <div id="chat-log"></div>
+    <form id="chat-form">
+      <input id="chat-input" placeholder="話しかけてみよう" autocomplete="off">
+      <button class="btn btn-accent" type="submit">送る</button>
+    </form>
+  </section>
+</div>
+
+<nav id="tabbar" aria-label="画面切り替え">
+  <button data-go="home"><span class="ic">⌂</span>Home</button>
+  <button data-go="schedule"><span class="ic">▦</span>Schedule</button>
+  <button data-go="trip"><span class="ic">✈</span>Trip</button>
+  <button data-go="diary"><span class="ic">✎</span>Diary</button>
+  <button data-go="chat"><span class="ic">✦</span>Chat</button>
+</nav>
+
+<div id="sheet-wrap">
+  <div id="sheet-bg"></div>
+  <div id="sheet" role="dialog" aria-label="メニュー">
+    <div class="script" style="font-size:28px">Menu</div>
+    <button class="menu-btn" data-go="home">Home <span>›</span></button>
+    <button class="menu-btn" data-go="schedule">Schedule <span>›</span></button>
+    <button class="menu-btn" data-go="todo">To do <span>›</span></button>
+    <button class="menu-btn" data-go="diary">Diary <span>›</span></button>
+    <button class="menu-btn" data-go="trip">Trip <span>›</span></button>
+    <button class="menu-btn" data-go="fortune">Fortune <span>›</span></button>
+    <button class="menu-btn" data-go="chat">Chat <span>›</span></button>
+    <label class="f">テーマ</label>
+    <div class="themes" id="theme-picker">
+      <button data-theme-pick="mono"><span class="dots"><i style="background:#f3f3f1"></i><i style="background:#161616"></i><i style="background:#c1272d"></i></span>Monochrome</button>
+      <button data-theme-pick="finelove"><span class="dots"><i style="background:#46525e"></i><i style="background:#e3a7d8"></i><i style="background:#f2e2a4"></i></span>Run Away</button>
+      <button data-theme-pick="meadow"><span class="dots"><i style="background:#dfe8d2"></i><i style="background:#f0b7cc"></i><i style="background:#9a5f36"></i></span>Meadow</button>
+      <button data-theme-pick="tva"><span class="dots"><i style="background:#e9dec7"></i><i style="background:#e0c06a"></i><i style="background:#1d6f6a"></i></span>TVA</button>
+    </div>
+    <label class="f">データ</label>
+    <div class="row">
+      <button class="btn" id="export-btn">書き出す</button>
+      <button class="btn" id="import-btn">読み込む</button>
+      <input type="file" id="import-file" accept="application/json" hidden>
+    </div>
+    <p class="muted">入力はこの端末のブラウザに保存されるよ。機種変更の前に書き出しておこう。</p>
+    <button class="btn" id="sheet-close" style="width:100%">閉じる</button>
+  </div>
+</div>
+<script>
+"use strict";
+/* Seed = data.json exported from the Space (first launch only; after that
+   everything lives in localStorage on this device). */
+const SEED = {"chat":[{"body":"あ、来たね。ここは私たち3人と話せる場所だよ。まあ、主役は私だけどね","sender":"roki"},{"body":"ソーだ。オフィスに寄ったついでに顔を出す。困ったときは呼んでくれ","sender":"thor"},{"body":"メビウスだ。困ったことがあれば任せて。だいたい何とかなる","sender":"mobius"},{"body":"旅行の相談でも、今日あったことでも。聞くよ。神の耳は、意外と優しいんだ","sender":"roki"}],"currentTrip":{"companionText":"my sis","companionType":"other","destination":"KOREA","endDate":"2027-02-21","startDate":"2027-02-17","status":"current","hotelName":"","memory":""},"diary":[{"body":"寝すぎた","condition":"ふつう","date":"2026-12-25","mood":"いい","sleep":"よくねむれた"},{"body":"寝すぎた","condition":"ふつう","date":"2026-12-24","mood":"ふつう","sleep":"よくねむれた"},{"body":"","condition":"ふつう","date":"2026-12-23","mood":"ふつう","sleep":"よくねむれた"}],"mapProvider":"google","nakayoshi":100,"oyatsu":11,"pastTrips":[],"schedule":[],"theme":"tva","todos":[],"tripItems":[{"bag":"carryon","day":1,"done":false,"kind":"packing","place":"","time":"","title":"財布"},{"bag":"suitcase","day":1,"done":false,"kind":"itinerary","mapQuery":"成田空港","place":"成田空港","time":"07:17","title":"到着"}],"visitors":["thor","mobius"]};
+const KEY = "dayfold-pwa-v1";
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)) || structuredClone(SEED); }
+catch { S = structuredClone(SEED); }
+S.currentTrip = S.currentTrip || {destination:"",startDate:"",endDate:"",companionText:"",hotelName:"",memory:""};
+S.pastTrips = S.pastTrips || []; S.tripItems = S.tripItems || [];
+S.schedule = S.schedule || []; S.todos = S.todos || []; S.diary = S.diary || []; S.chat = S.chat || [];
+const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = (n) => String(n).padStart(2,"0");
+const todayStr = () => { const d=new Date(); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); };
+const CHAR = { roki:{name:"ロキ",img:"assets/roki.webp"}, thor:{name:"ソー",img:"assets/thor.webp"}, mobius:{name:"メビウス",img:"assets/mobius.webp"} };
+
+/* ---- navigation ---- */
+let current = "home";
+function go(name){
+  current = name;
+  document.querySelectorAll(".screen").forEach(el => el.classList.toggle("active", el.id === "screen-"+name));
+  document.querySelectorAll("#tabbar button").forEach(b => b.classList.toggle("on", b.dataset.go === name));
+  $("sheet-wrap").classList.remove("open");
+  window.scrollTo(0,0);
+  render();
+}
+document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => go(b.dataset.go)));
+$("menu-btn").addEventListener("click", () => $("sheet-wrap").classList.add("open"));
+$("sheet-bg").addEventListener("click", () => $("sheet-wrap").classList.remove("open"));
+$("sheet-close").addEventListener("click", () => $("sheet-wrap").classList.remove("open"));
+
+/* ---- theme ---- */
+const THEME_BG = {mono:"#f3f3f1", finelove:"#46525e", meadow:"#dfe8d2", tva:"#e9dec7"};
+function applyTheme(){
+  const t = THEME_BG[S.theme] ? S.theme : "tva";
+  document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name="theme-color"]').setAttribute("content", THEME_BG[t]);
+  document.querySelectorAll("[data-theme-pick]").forEach(b => b.classList.toggle("on", b.dataset.themePick === t));
+}
+document.querySelectorAll("[data-theme-pick]").forEach(b => b.addEventListener("click", () => { S.theme = b.dataset.themePick; save(); applyTheme(); }));
+
+/* ---- home ---- */
+const LINES = [
+  "やあ、きみ。今日はどんな一日になりそう？",
+  "ふふ、来たね。ここは私の居場所。きみもゆっくりしていきなよ",
+  "予定を確認しようか。それとも、まずおやつ？",
+  "兄上とメビウスも、そのうち顔を出すと思うよ",
+  "旅の計画は進んでる？ 私は荷造りが得意なんだ、たぶんね"
+];
+let lineIdx = new Date().getDate() % LINES.length;
+function tickClock(){
+  const d = new Date();
+  $("clock-date").textContent = d.getFullYear() + " . " + pad(d.getMonth()+1) + " . " + pad(d.getDate());
+  $("clock-h").textContent = pad(d.getHours()); $("clock-m").textContent = pad(d.getMinutes());
+  $("clock-wd").textContent = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][d.getDay()];
+}
+setInterval(tickClock, 1000);
+function renderHome(){
+  tickClock();
+  $("home-bubble").textContent = LINES[lineIdx % LINES.length];
+  const who = ["roki", ...(S.visitors || [])].filter((v,i,a) => CHAR[v] && a.indexOf(v) === i);
+  $("plushies").innerHTML = who.map(c =>
+    `<div class="plush"><img src="${CHAR[c].img}" alt="${CHAR[c].name}" data-plush="${c}"><span class="name">${c === "roki" ? "Loki" : c === "thor" ? "Thor" : "Mobius"}</span></div>`).join("");
+  document.querySelectorAll("[data-plush]").forEach(img => img.addEventListener("click", () => {
+    img.style.animation = "none"; void img.offsetWidth; img.style.animation = "bobble .7s ease-in-out";
+    lineIdx++; $("home-bubble").textContent = LINES[lineIdx % LINES.length];
+  }));
+  const n = Math.max(0, Math.min(100, S.nakayoshi || 0));
+  $("nakayoshi-num").textContent = n; $("nakayoshi-bar").style.width = n + "%";
+  const vis = (S.visitors || []).map(v => CHAR[v] && CHAR[v].name).filter(Boolean);
+  $("visit-line").textContent = vis.length ? vis.join("と") + "が遊びに来てるよ ・ おやつ " + (S.oyatsu || 0) + " こ" : "今日はロキだけだよ ・ おやつ " + (S.oyatsu || 0) + " こ";
+  const todays = S.schedule.filter(s => s.date === todayStr()).sort((a,b) => (a.start||"").localeCompare(b.start||""));
+  $("today-list").innerHTML = todays.length
+    ? todays.map(s => `<li><span class="muted" style="flex:0 0 auto">${esc(s.start || "")}</span><span>${esc(s.title)}</span></li>`).join("")
+    : `<li class="empty">今日の予定はまだないよ</li>`;
+  const t = S.currentTrip;
+  $("home-trip").innerHTML = t.destination
+    ? `<h3>次の旅 <span class="script" style="font-size:20px">Next trip</span></h3>
+       <div style="font-size:20px">✈ ${esc(t.destination)}</div>
+       <div class="muted">${esc(t.startDate || "")}${t.endDate ? " 〜 " + esc(t.endDate) : ""}${t.companionText ? " ・ " + esc(t.companionText) : ""}</div>
+       <button class="btn" id="home-trip-btn" style="margin-top:10px">旅の計画をみる</button>`
+    : `<h3>次の旅 <span class="script" style="font-size:20px">Next trip</span></h3>
+       <p class="muted">行き先を決めよう</p><button class="btn" id="home-trip-btn">旅を計画する</button>`;
+  $("home-trip-btn").addEventListener("click", () => go("trip"));
+  const left = S.todos.filter(t2 => !t2.done).length;
+  $("home-todo-btn").textContent = left ? `やること（あと${left}こ）` : "やること";
+}
+$("oyatsu-btn").addEventListener("click", () => {
+  S.oyatsu = (S.oyatsu || 0) + 1;
+  S.nakayoshi = Math.min(100, (S.nakayoshi || 0) + 1);
+  save(); renderHome();
+  $("home-bubble").textContent = "おやつ、ありがとう。ふふ、きみは分かってるね";
+});
+
+/* ---- schedule ---- */
+let schedDay = todayStr();
+function renderSchedule(){
+  const strip = $("date-strip"); strip.innerHTML = "";
+  for (let i = -1; i < 13; i++){
+    const d = new Date(); d.setDate(d.getDate() + i);
+    const ds = d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+    const b = document.createElement("button");
+    b.className = ds === schedDay ? "on" : "";
+    b.innerHTML = `<span class="dow">${"日月火水木金土"[d.getDay()]}</span><span class="dnum">${d.getDate()}</span>`;
+    b.addEventListener("click", () => { schedDay = ds; renderSchedule(); });
+    strip.appendChild(b);
+  }
+  $("sched-heading").textContent = schedDay + " の予定";
+  if (!$("sched-date").value) $("sched-date").value = schedDay;
+  const items = S.schedule.map((s,i) => ({...s, i})).filter(s => s.date === schedDay)
+    .sort((a,b) => (a.start||"").localeCompare(b.start||""));
+  $("sched-list").innerHTML = items.length ? items.map(s =>
+    `<li><span class="muted" style="flex:0 0 auto">${esc(s.start || "")}${s.end ? "–"+esc(s.end) : ""}</span>
+     <span>${esc(s.title)}${s.note ? `<div class="muted">${esc(s.note)}</div>` : ""}</span>
+     <button class="del" data-del-sched="${s.i}" aria-label="削除">×</button></li>`).join("")
+    : `<li class="empty">この日の予定はまだないよ</li>`;
+  document.querySelectorAll("[data-del-sched]").forEach(b => b.addEventListener("click", () => {
+    S.schedule.splice(Number(b.dataset.delSched), 1); save(); renderSchedule();
+  }));
+}
+$("sched-add").addEventListener("click", () => {
+  const title = $("sched-title").value.trim(); if (!title) { $("sched-title").focus(); return; }
+  S.schedule.push({date: $("sched-date").value || schedDay, start: $("sched-start").value,
+    end: $("sched-end").value, title, note: $("sched-note").value.trim()});
+  schedDay = $("sched-date").value || schedDay;
+  $("sched-title").value = ""; $("sched-note").value = "";
+  save(); renderSchedule();
+});
+
+/* ---- todo ---- */
+function renderTodo(){
+  const left = S.todos.filter(t => !t.done).length;
+  $("todo-count").textContent = S.todos.length ? `あと ${left} こ` : "Let's begin";
+  $("todo-list").innerHTML = S.todos.length ? S.todos.map((t,i) =>
+    `<li><input type="checkbox" class="cute" data-todo="${i}" ${t.done ? "checked" : ""} aria-label="完了">
+     <span class="${t.done ? "done-txt" : ""}">${esc(t.title)}</span>
+     <button class="del" data-del-todo="${i}" aria-label="削除">×</button></li>`).join("")
+    : `<li class="empty">やることはまだないよ</li>`;
+  document.querySelectorAll("[data-todo]").forEach(c => c.addEventListener("change", () => {
+    S.todos[Number(c.dataset.todo)].done = c.checked; save(); renderTodo();
+  }));
+  document.querySelectorAll("[data-del-todo]").forEach(b => b.addEventListener("click", () => {
+    S.todos.splice(Number(b.dataset.delTodo), 1); save(); renderTodo();
+  }));
+}
+function addTodo(){
+  const v = $("todo-input").value.trim(); if (!v) return;
+  S.todos.push({title: v, done: false}); $("todo-input").value = ""; save(); renderTodo();
+}
+$("todo-add").addEventListener("click", addTodo);
+$("todo-input").addEventListener("keydown", e => { if (e.key === "Enter") addTodo(); });
+
+/* ---- diary ---- */
+const DIARY_OPTS = { mood:["いい","ふつう","よくない"], condition:["いい","ふつう","よくない"], sleep:["よくねむれた","ふつう","あまりねむれなかった"] };
+let diarySel = {mood:"", condition:"", sleep:""};
+function renderDiaryChips(){
+  for (const k of Object.keys(DIARY_OPTS)){
+    $("diary-"+k).innerHTML = DIARY_OPTS[k].map(o =>
+      `<button class="chip ${diarySel[k] === o ? "on" : ""}" data-diary="${k}:${o}">${o}</button>`).join("");
+  }
+  document.querySelectorAll("[data-diary]").forEach(b => b.addEventListener("click", () => {
+    const [k, o] = b.dataset.diary.split(":"); diarySel[k] = diarySel[k] === o ? "" : o; renderDiaryChips();
+  }));
+}
+function loadDiaryDay(){
+  const d = $("diary-date").value || todayStr();
+  const e = S.diary.find(x => x.date === d);
+  diarySel = {mood: e?.mood || "", condition: e?.condition || "", sleep: e?.sleep || ""};
+  $("diary-body").value = e?.body || ""; $("diary-saved").textContent = "";
+  renderDiaryChips();
+}
+function renderDiary(){
+  if (!$("diary-date").value) $("diary-date").value = todayStr();
+  loadDiaryDay();
+  const sorted = [...S.diary].sort((a,b) => b.date.localeCompare(a.date));
+  $("diary-list").innerHTML = sorted.length ? sorted.map(e =>
+    `<li><span class="muted" style="flex:0 0 auto">${esc(e.date)}</span>
+     <span>${esc([e.mood && "気分:"+e.mood, e.condition && "体調:"+e.condition, e.sleep].filter(Boolean).join(" ・ "))}
+     ${e.body ? `<div>${esc(e.body)}</div>` : ""}</span></li>`).join("")
+    : `<li class="empty">にっきはまだないよ</li>`;
+}
+$("diary-date").addEventListener("change", loadDiaryDay);
+$("diary-save").addEventListener("click", () => {
+  const date = $("diary-date").value || todayStr();
+  const entry = {date, ...diarySel, body: $("diary-body").value.trim()};
+  const i = S.diary.findIndex(x => x.date === date);
+  if (i >= 0) S.diary[i] = entry; else S.diary.push(entry);
+  save(); renderDiary(); $("diary-saved").textContent = "保存したよ ✦";
+});
+
+/* ---- trip ---- */
+let bag = "suitcase";
+const mapUrl = (q) => S.mapProvider === "naver"
+  ? "https://map.naver.com/p/search/" + encodeURIComponent(q)
+  : "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+function renderTrip(){
+  const t = S.currentTrip;
+  $("trip-dest-view").textContent = t.destination || "Next trip";
+  $("trip-dates-view").textContent = [t.startDate, t.endDate].filter(Boolean).join(" 〜 ") + (t.companionText ? " ・ " + t.companionText : "");
+  if (t.startDate){
+    const days = Math.ceil((new Date(t.startDate+"T00:00:00") - new Date(todayStr()+"T00:00:00")) / 86400000);
+    $("trip-count-view").textContent = days > 0 ? `出発まであと ${days} 日` : days === 0 ? "今日が出発の日だよ ✈" : "";
+  } else $("trip-count-view").textContent = "";
+  if (document.activeElement?.id?.startsWith("trip-") !== true){
+    $("trip-destination").value = t.destination || ""; $("trip-start").value = t.startDate || "";
+    $("trip-end").value = t.endDate || ""; $("trip-companion").value = t.companionText || "";
+    $("trip-hotel").value = t.hotelName || ""; $("trip-memory").value = t.memory || "";
+  }
+  document.querySelectorAll("[data-map]").forEach(b => b.classList.toggle("on", (S.mapProvider || "google") === b.dataset.map));
+  const itin = S.tripItems.map((x,i) => ({...x,i})).filter(x => x.kind === "itinerary")
+    .sort((a,b) => (a.time||"").localeCompare(b.time||""));
+  $("itin-list").innerHTML = itin.length ? itin.map(x =>
+    `<li><span class="muted" style="flex:0 0 auto">${esc(x.time || "")}</span>
+     <span>${esc(x.title)}${x.place ? `<div><a href="${mapUrl(x.mapQuery || x.place)}" target="_blank" rel="noopener">📍 ${esc(x.place)}</a></div>` : ""}</span>
+     <button class="del" data-del-item="${x.i}" aria-label="削除">×</button></li>`).join("")
+    : `<li class="empty">旅程はまだないよ</li>`;
+  document.querySelectorAll("[data-bag]").forEach(b => b.classList.toggle("on", b.dataset.bag === bag));
+  const pack = S.tripItems.map((x,i) => ({...x,i})).filter(x => x.kind === "packing" && (x.bag || "suitcase") === bag);
+  $("pack-list").innerHTML = pack.length ? pack.map(x =>
+    `<li><input type="checkbox" class="cute" data-pack="${x.i}" ${x.done ? "checked" : ""} aria-label="入れた">
+     <span class="${x.done ? "done-txt" : ""}">${esc(x.title)}</span>
+     <button class="del" data-del-item="${x.i}" aria-label="削除">×</button></li>`).join("")
+    : `<li class="empty">持ち物はまだないよ</li>`;
+  document.querySelectorAll("[data-pack]").forEach(c => c.addEventListener("change", () => {
+    S.tripItems[Number(c.dataset.pack)].done = c.checked; save(); renderTrip();
+  }));
+  document.querySelectorAll("[data-del-item]").forEach(b => b.addEventListener("click", () => {
+    S.tripItems.splice(Number(b.dataset.delItem), 1); save(); renderTrip();
+  }));
+  $("past-list").innerHTML = S.pastTrips.length ? [...S.pastTrips].reverse().map(p =>
+    `<li><span>✈ ${esc(p.destination || "")}<div class="muted">${esc([p.startDate, p.endDate].filter(Boolean).join(" 〜 "))}</div>
+     ${p.memory ? `<div>${esc(p.memory)}</div>` : ""}</span></li>`).join("") : "";
+}
+document.querySelectorAll("[data-bag]").forEach(b => b.addEventListener("click", () => { bag = b.dataset.bag; renderTrip(); }));
+document.querySelectorAll("[data-map]").forEach(b => b.addEventListener("click", () => { S.mapProvider = b.dataset.map; save(); renderTrip(); }));
+$("trip-save").addEventListener("click", () => {
+  Object.assign(S.currentTrip, {destination: $("trip-destination").value.trim(), startDate: $("trip-start").value,
+    endDate: $("trip-end").value, companionText: $("trip-companion").value.trim(), hotelName: $("trip-hotel").value.trim()});
+  save(); renderTrip();
+});
+$("itin-add").addEventListener("click", () => {
+  const title = $("itin-title").value.trim(); if (!title) { $("itin-title").focus(); return; }
+  S.tripItems.push({kind:"itinerary", day:1, time:$("itin-time").value, title,
+    place:$("itin-place").value.trim(), mapQuery:$("itin-place").value.trim(), bag:"suitcase", done:false});
+  $("itin-title").value = ""; $("itin-place").value = ""; save(); renderTrip();
+});
+function addPack(){
+  const v = $("pack-input").value.trim(); if (!v) return;
+  S.tripItems.push({kind:"packing", day:1, time:"", title:v, place:"", bag, done:false});
+  $("pack-input").value = ""; save(); renderTrip();
+}
+$("pack-add").addEventListener("click", addPack);
+$("pack-input").addEventListener("keydown", e => { if (e.key === "Enter") addPack(); });
+$("trip-archive").addEventListener("click", () => {
+  if (!S.currentTrip.destination) return;
+  S.pastTrips.push({...S.currentTrip, memory: $("trip-memory").value.trim(), items: S.tripItems});
+  S.currentTrip = {destination:"", startDate:"", endDate:"", companionText:"", hotelName:"", memory:""};
+  S.tripItems = []; save(); renderTrip();
+});
+
+/* ---- fortune: tarot 1-card, fixed by date ---- */
+const TAROT = [
+ ["The Fool","愚者","新しいことを始めるのにいい日。考えすぎず、まず一歩だけ踏み出そう"],
+ ["The Magician","魔術師","道具はそろってるよ。あとは手を動かすだけ"],
+ ["The High Priestess","女教皇","静かな直感が当たる日。答えは急がなくて大丈夫"],
+ ["The Empress","女帝","おいしいものと、やさしい時間を自分にあげよう"],
+ ["The Emperor","皇帝","順番を決めて進めると、思ったより早く終わるよ"],
+ ["The Hierophant","教皇","誰かに相談すると、すっと道が見える日"],
+ ["The Lovers","恋人","好きなほうを選んでいいよ。その選択が合ってる"],
+ ["The Chariot","戦車","勢いのある日。迷ってたことに決着をつけよう"],
+ ["Strength","力","無理に押さず、やさしく続けるほうが強い日"],
+ ["The Hermit","隠者","ひとりの時間が答えをくれる。少しだけ離れてみよう"],
+ ["Wheel of Fortune","運命の輪","流れが変わる日。来たチャンスは掴んでみよう"],
+ ["Justice","正義","バランスを取り直す日。やりすぎ・やらなさすぎに注意"],
+ ["The Hanged Man","吊るされた男","待つことが正解の日。視点を変えると見えてくる"],
+ ["Death","死神","終わらせることで始まるよ。古いものを手放そう"],
+ ["Temperance","節制","ちょうどいい加減が見つかる日。混ぜて、調整しよう"],
+ ["The Devil","悪魔","つい続けちゃう習慣に気づく日。少しだけ距離を置こう"],
+ ["The Tower","塔","予定が崩れても大丈夫。立て直しは思ったより早いよ"],
+ ["The Star","星","希望のカード。願いを言葉にしておこう"],
+ ["The Moon","月","不安は霧みたいなもの。明日には晴れてるよ"],
+ ["The Sun","太陽","明るい日。外に出て、光を浴びよう"],
+ ["Judgement","審判","過去の努力が報われる日。自分を褒めよう"],
+ ["The World","世界","ひと区切りつく日。完成を味わってから次へ行こう"]
+];
+function renderFortune(){
+  const d = todayStr();
+  let h = 0; for (const c of d) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const [en, ja, advice] = TAROT[h % TAROT.length];
+  $("tarot-num").textContent = d + " ・ " + ja;
+  $("tarot-name").textContent = en;
+  $("tarot-advice").textContent = "ビリーだよ。" + advice + "。";
+}
+
+/* ---- chat: simple on-device replies (no server in the PWA) ---- */
+const REPLIES = [
+  {k:["旅行","旅","韓国","行きたい"], r:[["roki","旅の話、好きだよ。行き先と日程はTripに書いておこう。私も連れて行ってくれるんだろうね？"],["mobius","旅程は無理のない順番にしよう。移動のあとに詰め込みすぎないのがコツだ"],["thor","旅か！荷物は軽く、胃袋は大きく。それが私の流儀だ"]]},
+  {k:["疲れ","つかれ","眠","ねむ","しんど"], r:[["mobius","無理は禁物だ。まず水を飲んで、少し横になろう。残りは明日でいい"],["roki","ふふ、今日はもう十分やったよ。休むのも立派な作戦だね"]]},
+  {k:["予定","明日","今日"], r:[["mobius","予定はScheduleに入れておこう。頭の中より、紙の上のほうが頼れる"],["roki","今日の予定、ホームで確認できるよ。忘れ物はない？"]]},
+  {k:["おやつ","食べ","おいし","ごはん","ラーメン","カフェ"], r:[["thor","うまいものの話か！私も腹が減ってきたぞ"],["roki","おやつの時間だね。ホームで私にもくれるんだろう？"]]},
+  {k:["ありがとう","助か"], r:[["roki","どういたしまして。きみのためなら、ね"],["mobius","いやいや、当然のことだよ"]]},
+  {k:["おはよう"], r:[["roki","おはよう、きみ。今日もいい一日にしよう"],["thor","おはよう！朝の光は戦士の味方だ"]]},
+  {k:["おやすみ","寝る"], r:[["roki","おやすみ。いい夢を。にっきも書いた？"],["mobius","おやすみ。明日は明日の風が吹くさ"]]}
+];
+const FALLBACK = [
+  ["roki","ふむ、なるほどね。それで、きみはどうしたいの？"],
+  ["mobius","うん、聞いてるよ。もう少し詳しく教えてくれる？"],
+  ["thor","そうか！詳しく聞かせてくれ"],
+  ["roki","面白いね。私の耳は、意外と優しいんだよ"]
+];
+let fbIdx = 0;
+function renderChat(){
+  $("chat-log").innerHTML = S.chat.map(m => m.sender === "user"
+    ? `<div class="msg user">${esc(m.body)}</div>`
+    : `<div class="msg char"><div class="who">${CHAR[m.sender]?.name || ""}</div>${esc(m.body)}</div>`).join("");
+  $("chat-log").lastElementChild?.scrollIntoView({block:"end"});
+}
+$("chat-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const v = $("chat-input").value.trim(); if (!v) return;
+  S.chat.push({sender:"user", body:v}); $("chat-input").value = ""; save(); renderChat();
+  const hit = REPLIES.find(x => x.k.some(k => v.includes(k)));
+  const pool = hit ? hit.r : [FALLBACK[fbIdx++ % FALLBACK.length]];
+  const [who, body] = pool[Math.floor(Math.random() * pool.length)];
+  setTimeout(() => { S.chat.push({sender:who, body}); save(); if (current === "chat") renderChat(); }, 650);
+});
+$("chat-clear").addEventListener("click", () => { S.chat = structuredClone(SEED.chat); save(); renderChat(); });
+
+/* ---- export / import ---- */
+$("export-btn").addEventListener("click", () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], {type:"application/json"}));
+  a.download = "dayfold-data.json"; a.click(); URL.revokeObjectURL(a.href);
+});
+$("import-btn").addEventListener("click", () => $("import-file").click());
+$("import-file").addEventListener("change", async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try { S = {...structuredClone(SEED), ...JSON.parse(await f.text())}; save(); applyTheme(); render(); }
+  catch { /* keep current data */ }
+  e.target.value = "";
+});
+
+function render(){
+  if (current === "home") renderHome();
+  else if (current === "schedule") renderSchedule();
+  else if (current === "todo") renderTodo();
+  else if (current === "diary") renderDiary();
+  else if (current === "trip") renderTrip();
+  else if (current === "fortune") renderFortune();
+  else if (current === "chat") renderChat();
+}
+applyTheme();
+go("home");
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>

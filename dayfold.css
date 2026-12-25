@@ -1,0 +1,770 @@
+/* ============================================================
+   Dayfold — dayfold.css
+   The app's full stylesheet, exported verbatim from
+   client/src/theme.css for the GitHub port.
+
+   Contents:
+   - @font-face for the bundled fonts (files in ./assets/):
+     Pinyon Script (script headings), Allura, Dancing Script,
+     Playfair Display (+ Italic), Cormorant Garamond (+ Italic),
+     Roboto Italic (menu buttons / name pills), Jost (English UI),
+     Anton (diary calendar). Japanese text uses Yu Gothic
+     (游ゴシック体) from the system — no webfont needed.
+   - Theme tokens for the 4 manual themes, switched by setting
+     data-theme on <html>: "mono" (Monochrome, white/black + red),
+     "finelove" (Run Away, grey-blue + pink-lavender + pale yellow),
+     "meadow" (light green + pink + chestnut),
+     "tva" (default :root; dusty beige + mustard + teal-blue +
+     burnt orange). Every surface/ink reads these CSS variables,
+     so switching data-theme recolors the whole page (0.2s fade).
+   - Base styles, font helper classes (.font-script, .font-en,
+     .font-italic-sans, .font-italic-serif, .font-condensed, ...),
+     .glass cards, grain/halftone overlays, animations
+     (floaty, twinkle, bobble, arrive, bubblepop, stamp spin...),
+     cute-checkbox check marks per theme, and the modest
+     card-radius overrides at the end.
+
+   Notes for porting:
+   - Requires Tailwind CSS v4: the @import lines below pull in
+     Tailwind + safe-area utilities. Most layout in the app is
+     Tailwind utility classes in the markup (plus some inline
+     styles), so this file alone gives you the theme/colors/
+     fonts/animations, not the full layout.
+   - Font URLs are ./assets/*.woff2 relative to this file;
+     keep the assets/ folder next to dayfold.css (or fix paths).
+   ============================================================ */
+
+/* Bundled locally (Google Fonts latin subsets, OFL) so the script wordmark
+   and italic headings render even when external fonts are unreachable.
+   Script: Pinyon Script — the elegant calligraphic script (筆記体, tinted per theme)
+   for small headings/labels and the clock weekday (the user tried a more
+   ornate swash script and preferred this previous one). Serif: Cormorant
+   Garamond for the small date line; Playfair Display Bold for the clock
+   numerals (a prettier bold serif). */
+@font-face {
+  font-family: "Pinyon Script";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./assets/pinyon-script.woff2") format("woff2");
+}
+/* Allura (Google Fonts latin subset, OFL): a legible elegant script with
+   a larger lowercase than Pinyon — used only as the source lettering for
+   the cross-stitch trip title on the Next trip card (drawn to canvas and
+   re-rendered as small × stitches, like the user's stitched reference). */
+@font-face {
+  font-family: "Allura";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./assets/allura.woff2") format("woff2");
+}
+/* Dancing Script Bold (Google Fonts latin subset, OFL): kept bundled;
+   the trip title moved to Allura cross-stitch for legibility. */
+@font-face {
+  font-family: "Dancing Script";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./assets/dancing-script-bold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Playfair Display";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./assets/playfair-display-bold.woff2") format("woff2");
+}
+/* Playfair Display Italic 500 (Google Fonts latin subset, OFL): the elegant
+   italic serif for the places the user pointed at where bold sans felt off
+   (to-do counts/headings, chat header names/Online/Clear history). */
+@font-face {
+  font-family: "Playfair Display";
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./assets/playfair-display-italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("./assets/cormorant-garamond.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./assets/cormorant-garamond-italic.woff2") format("woff2");
+}
+/* Clean regular-width italic sans (Roboto Italic 400, never bold, not
+   condensed — the font of the name pills in the user's screenshot) — used
+   ONLY where the user pointed: the menu buttons and the name pills under
+   the plushies, both in this same font. Small headings/labels are the
+   calligraphic script (筆記体, Pinyon Script like Afterglow, tinted per theme);
+   everything else stays plain upright. */
+@font-face {
+  font-family: "Roboto";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./assets/roboto-italic.woff2") format("woff2");
+}
+/* Jost (Google Fonts latin subset, OFL, variable 300–500): the elegant
+   geometric sans for the schedule date strip — light/medium weights,
+   letterspaced, tabular numerals instead of chunky bold Yu Gothic latin. */
+@font-face {
+  font-family: "Jost";
+  font-style: normal;
+  font-weight: 300 500;
+  font-display: swap;
+  src: url("./assets/jost.woff2") format("woff2");
+}
+/* Anton (Google Fonts latin subset, OFL): Impact-like condensed bold
+   sans for the diary calendar only — weekday header, date numerals
+   and the month label, like the user's reference photo. */
+@font-face {
+  font-family: "Anton";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./assets/anton.woff2") format("woff2");
+}
+
+@theme {
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 30px;
+  --text-3xl--line-height: 36px;
+  --text-4xl: 36px;
+  --text-4xl--line-height: 40px;
+  --text-5xl: 48px;
+  --text-5xl--line-height: 52px;
+}
+
+/* Manual themes (fonts and layout never change): the hamburger menu
+   picker sets data-theme on <html> and the choice is persisted.
+   Each theme's colors run across background, cards, accents,
+   buttons and text (never just two). Meadow and TVA carry a 4th
+   color as the secondary accent (--accent2: oyatsu, Today labels,
+   timeline dots, carry-on bar); Run Away's --accent2 is its own
+   pink-lavender, so it is unchanged.
+   Picker order, left to right:
+   1) Monochrome — the earlier white/black look (light grey ground,
+      white cards, thin black outlines, black pill buttons) with one
+      stylish red as the 差し色: script headings, weekday, hearts,
+      sparkles, stamp ink, meter end, itinerary pins.
+   2) Run Away — grey-blue concrete (bg/cards/chips) + pink-lavender
+      (script, weekday, hearts) + pale yellow/cream (accent buttons,
+      sparkles, text, borders, rhinestone halftone dots). Its
+      data-theme id stays "finelove" so saved choices keep working.
+   3) Meadow — soft light green (bg/cards/chips) + pink (accent
+      buttons, script, sparkles; on-accent ink is deep plum-brown
+      for readability) + warm chestnut brown (secondary accent,
+      weekday, borders). Dark green-brown ink.
+   4) TVA — retro bureaucratic office: dusty beige/cream (bg/cards)
+      + taupe-brown ink and borders + pale mustard (accent buttons)
+      + teal-blue from the photo's shelves/clocks (secondary accent)
+      + muted sage (ロキ's character color) + burnt orange (script,
+      weekday, hearts, stamp ink, itinerary pins).
+   Itinerary map pins/badges read --pin-* tokens per theme: the
+   numbered stops take the theme's signature accent, the hotel pin
+   its secondary color, so ①②③ never clash with the palette.
+   Every surface/ink in the UI reads these tokens, so switching
+   cross-fades the whole page. TVA is the default (the :root block
+   below; Ethereal was removed at the user's request). */
+:root {
+  color-scheme: light;
+  /* TVA: dusty beige/cream ground, taupe-brown ink */
+  --bg: #e9dec7;
+  --bg2: #ddd0b2;
+  --surface: rgba(246, 238, 220, 0.96);
+  --surface-solid: #f6eedc;
+  --text: #46351f;
+  --dim: #77644a;
+  --ink-soft: #5d4a32;
+  --placeholder: #a08b6d;
+  --border: rgba(122, 95, 63, 0.55);
+  --border-soft: rgba(122, 95, 63, 0.35);
+  --line-soft: rgba(122, 95, 63, 0.2);
+  /* pale mustard: accent buttons / selected pills */
+  --accent: #e0c06a;
+  --on-accent: #46351f;
+  /* teal-blue (the photo's shelves and wall clocks): secondary
+     accent (Today labels, timeline dots, carry-on bar, hotel pin) */
+  --accent2: #1d6f6a;
+  --accent2-soft: rgba(29, 111, 106, 0.14);
+  --accent2-line: rgba(29, 111, 106, 0.5);
+  --on-accent2: #f6eedc;
+  /* meter runs pale mustard into burnt orange */
+  --meter-to: #c25e24;
+  /* burnt orange: hearts, script headings, weekday, stamp ink */
+  --pink: #c25e24;
+  --sparkle: #d07a2e;
+  --gold: #b98a2f;
+  --amber: #a86f24;
+  --script: #b5501e;
+  /* Home weekday script: burnt orange against the brown clock
+     numerals, so the two never read as one color. */
+  --weekday: #b5501e;
+  /* visiting banner ink: readable on the cream/grey pill, never
+     the pale accent-button color */
+  --banner-ink: #b5501e;
+  --chip: #e3d5b8;
+  --bubble: #efe4cb;
+  --input-bg: rgba(250, 244, 228, 0.92);
+  --wash: rgba(122, 95, 63, 0.06);
+  --track: rgba(122, 95, 63, 0.16);
+  --halftone: rgba(29, 111, 106, 0.1);
+  --hero-bg: #e9dec7;
+  --hero-veil: linear-gradient(to bottom, rgba(233, 222, 199, 0.82), rgba(233, 222, 199, 0.5), rgba(233, 222, 199, 0.94));
+  --hero-img-opacity: 0.35;
+  --ambient-veil: linear-gradient(to bottom, rgba(233, 222, 199, 0.66), rgba(233, 222, 199, 0.84), rgba(221, 208, 178, 0.95));
+  --trip-paper: linear-gradient(rgba(122, 95, 63, 0.09) 1px, transparent 1px), linear-gradient(90deg, rgba(122, 95, 63, 0.09) 1px, transparent 1px), linear-gradient(165deg, #f6eedc, #eadfc6);
+  --paper-cell: rgba(29, 111, 106, 0.07);
+  --tarot-bg: linear-gradient(165deg, #f3e8cf, #e7d9ba);
+  --stamp-bg: rgba(194, 94, 36, 0.07);
+  --stamp-ink: #b5501e;
+  --billy-disc: radial-gradient(circle at 50% 38%, rgba(224, 192, 106, 0.4), rgba(224, 192, 106, 0.14) 62%, rgba(224, 192, 106, 0) 78%);
+  /* Plushies/Billy stay a little faded to blend into the beige. */
+  --mascot-filter: saturate(0.78) brightness(1.02) contrast(0.98) drop-shadow(0 10px 14px rgba(70, 53, 31, 0.25));
+  --billy-filter: saturate(0.7) brightness(1.03) contrast(0.98) drop-shadow(0 6px 10px rgba(70, 53, 31, 0.2));
+  /* Cross-stitch title thread (RGB triplets, read by the canvas):
+     teal-blue into burnt orange. */
+  --stitch-from: 29 111 106;
+  --stitch-to: 181 80 30;
+  --char-roki: #5f7350;
+  --char-roki-soft: rgba(125, 143, 106, 0.18);
+  --char-roki-line: rgba(95, 115, 80, 0.45);
+  --char-thor: #a87b1f;
+  --char-thor-soft: rgba(224, 192, 106, 0.22);
+  --char-thor-line: rgba(168, 123, 31, 0.45);
+  --char-mobius: #b5501e;
+  --char-mobius-soft: rgba(194, 94, 36, 0.13);
+  --char-mobius-line: rgba(181, 80, 30, 0.45);
+  /* Itinerary pins: numbered stops burnt orange, hotel teal-blue. */
+  --pin-bg: #c25e24;
+  --pin-ink: #fbf3df;
+  --pin-border: #f6eedc;
+  --pin-hotel-bg: #1d6f6a;
+  --pin-hotel-ink: #f6eedc;
+  --pin-ring: rgba(194, 94, 36, 0.4);
+  --radius: 16px;
+  /* Japanese is always Yu Gothic (游ゴシック体) — no rounded/maru fonts,
+     no Hiragino/Noto overrides. Latin in ordinary UI text rides along. */
+  --font-ja: YuGothic, "Yu Gothic", "游ゴシック体", "游ゴシック", sans-serif;
+  --space-surface: var(--surface-solid);
+  --space-surface-alt: var(--surface-solid);
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+}
+
+/* Meadow: soft light green ground, pink accents, chestnut secondary. */
+:root[data-theme="meadow"] {
+  color-scheme: light;
+  --bg: #dfe8d2;
+  --bg2: #cfdcbc;
+  --surface: rgba(243, 247, 235, 0.96);
+  --surface-solid: #f3f7eb;
+  /* dark green-brown ink, muted sage-brown secondary ink */
+  --text: #3d4a33;
+  --dim: #5f6b4e;
+  --ink-soft: #4c5a3e;
+  --placeholder: #93a07e;
+  --border: rgba(154, 95, 54, 0.45);
+  --border-soft: rgba(214, 130, 165, 0.45);
+  --line-soft: rgba(122, 90, 60, 0.18);
+  /* soft pink: accent buttons / selected pills */
+  --accent: #f0b7cc;
+  --on-accent: #5a2f3f;
+  /* chestnut brown: secondary accent (Today labels, timeline
+     dots, carry-on bar, hotel pin, weekday) */
+  --accent2: #9a5f36;
+  --accent2-soft: rgba(184, 122, 74, 0.16);
+  --accent2-line: rgba(154, 95, 54, 0.5);
+  --on-accent2: #fdf6ec;
+  --meter-to: #b87a4a;
+  /* deeper pink where it must read as ink: hearts, script */
+  --pink: #d96f9b;
+  --sparkle: #e58bb0;
+  --gold: #b87a4a;
+  --amber: #9a5f36;
+  --script: #c95583;
+  /* weekday chestnut against the dark-green clock numerals */
+  --weekday: #9a5f36;
+  /* visiting banner ink: readable on the cream/grey pill, never
+     the pale accent-button color */
+  --banner-ink: #8f5527;
+  --chip: #e6eed8;
+  --bubble: #eef3e2;
+  --input-bg: rgba(250, 252, 244, 0.92);
+  --wash: rgba(154, 95, 54, 0.06);
+  --track: rgba(122, 140, 96, 0.22);
+  --halftone: rgba(217, 111, 155, 0.12);
+  --hero-bg: #dfe8d2;
+  --hero-veil: linear-gradient(to bottom, rgba(223, 232, 210, 0.82), rgba(223, 232, 210, 0.5), rgba(223, 232, 210, 0.94));
+  --hero-img-opacity: 0.3;
+  --ambient-veil: linear-gradient(to bottom, rgba(223, 232, 210, 0.66), rgba(223, 232, 210, 0.84), rgba(207, 220, 188, 0.95));
+  --trip-paper: linear-gradient(rgba(214, 130, 165, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(214, 130, 165, 0.1) 1px, transparent 1px), linear-gradient(165deg, #f3f7eb, #e4ecd6);
+  --paper-cell: rgba(217, 111, 155, 0.06);
+  --tarot-bg: linear-gradient(165deg, #eef3e2, #dde8cb);
+  --stamp-bg: rgba(184, 122, 74, 0.1);
+  --stamp-ink: #9a5f36;
+  --billy-disc: radial-gradient(circle at 50% 38%, rgba(240, 183, 204, 0.45), rgba(240, 183, 204, 0.15) 62%, rgba(240, 183, 204, 0) 78%);
+  --mascot-filter: saturate(0.75) brightness(1.03) contrast(0.98) drop-shadow(0 10px 14px rgba(61, 74, 51, 0.22));
+  --billy-filter: saturate(0.68) brightness(1.04) contrast(0.98) drop-shadow(0 6px 10px rgba(61, 74, 51, 0.18));
+  /* stitched title runs chestnut into pink */
+  --stitch-from: 184 122 74;
+  --stitch-to: 217 111 155;
+  --char-roki: #5f7a4a;
+  --char-roki-soft: rgba(122, 150, 96, 0.16);
+  --char-roki-line: rgba(95, 122, 74, 0.45);
+  --char-thor: #b07d2b;
+  --char-thor-soft: rgba(224, 192, 106, 0.22);
+  --char-thor-line: rgba(176, 125, 43, 0.45);
+  --char-mobius: #9a5f36;
+  --char-mobius-soft: rgba(184, 122, 74, 0.15);
+  --char-mobius-line: rgba(154, 95, 54, 0.45);
+  /* Itinerary pins: numbered stops pink, hotel chestnut. */
+  --pin-bg: #e58bb0;
+  --pin-ink: #5a2f3f;
+  --pin-border: #f3f7eb;
+  --pin-hotel-bg: #b87a4a;
+  --pin-hotel-ink: #fdf6ec;
+  --pin-ring: rgba(229, 139, 176, 0.5);
+}
+
+/* Run Away (id "finelove"; palette from the user's photo):
+   grey-blue concrete + pink-lavender script + pale yellow/cream. */
+:root[data-theme="finelove"] {
+  color-scheme: dark;
+  --bg: #46525e;
+  --bg2: #343f49;
+  --surface: rgba(86, 99, 112, 0.94);
+  --surface-solid: #566370;
+  --text: #f3ecd9;
+  --dim: #ccd2d6;
+  --ink-soft: #e6dfca;
+  --placeholder: #a7b0b8;
+  --border: rgba(243, 236, 217, 0.45);
+  --border-soft: rgba(243, 236, 217, 0.3);
+  --line-soft: rgba(243, 236, 217, 0.22);
+  /* pale yellow: accent buttons, sparkles, light streaks */
+  --accent: #f2e2a4;
+  --on-accent: #3a454f;
+  /* secondary accent is this theme's own pink-lavender; the meter
+     gradient stays pale-yellow end to end, as before */
+  --accent2: #e3a7d8;
+  --accent2-soft: rgba(227, 167, 216, 0.16);
+  --accent2-line: rgba(227, 167, 216, 0.5);
+  --on-accent2: #3a2438;
+  --meter-to: #f2e2a4;
+  /* pink-lavender: script, weekday, hearts */
+  --pink: #e3a7d8;
+  --sparkle: #f6e7b2;
+  --gold: #f2e2a4;
+  --amber: #d9c98f;
+  --script: #e9b4de;
+  --weekday: #e3a7d8;
+  /* visiting banner ink: readable on the cream/grey pill, never
+     the pale accent-button color */
+  --banner-ink: #f2e2a4;
+  --chip: #5f6e7c;
+  --bubble: #525f6b;
+  --input-bg: rgba(95, 110, 124, 0.85);
+  --wash: rgba(243, 236, 217, 0.07);
+  --track: rgba(243, 236, 217, 0.16);
+  /* the rhinestone dots of the reference, as a halftone veil */
+  --halftone: rgba(246, 231, 178, 0.14);
+  --hero-bg: #4c5965;
+  --hero-veil: linear-gradient(to bottom, rgba(76, 89, 101, 0.78), rgba(76, 89, 101, 0.45), rgba(70, 82, 94, 0.92));
+  --hero-img-opacity: 0.3;
+  --ambient-veil: linear-gradient(to bottom, rgba(70, 82, 94, 0.6), rgba(70, 82, 94, 0.8), rgba(52, 63, 73, 0.94));
+  --trip-paper: linear-gradient(rgba(243, 236, 217, 0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(243, 236, 217, 0.08) 1px, transparent 1px), linear-gradient(165deg, #5a6875, #47545f);
+  --paper-cell: rgba(243, 236, 217, 0.06);
+  --tarot-bg: linear-gradient(165deg, #5f6e7c, #4a5763);
+  --stamp-bg: rgba(243, 236, 217, 0.06);
+  --stamp-ink: #e9b4de;
+  --billy-disc: radial-gradient(circle at 50% 38%, rgba(227, 167, 216, 0.26), rgba(227, 167, 216, 0.09) 62%, rgba(227, 167, 216, 0) 78%);
+  --mascot-filter: saturate(0.7) brightness(1.1) contrast(0.97) drop-shadow(0 0 16px rgba(227, 167, 216, 0.28)) drop-shadow(0 8px 12px rgba(0, 0, 0, 0.45));
+  --billy-filter: saturate(0.6) brightness(1.12) contrast(0.96) drop-shadow(0 0 12px rgba(246, 231, 178, 0.35));
+  --stitch-from: 243 236 217;
+  --stitch-to: 227 167 216;
+  --char-roki: #b7d3a3;
+  --char-roki-soft: rgba(183, 211, 163, 0.16);
+  --char-roki-line: rgba(183, 211, 163, 0.4);
+  --char-thor: #f2e2a4;
+  --char-thor-soft: rgba(242, 226, 164, 0.16);
+  --char-thor-line: rgba(242, 226, 164, 0.4);
+  --char-mobius: #e8b7dd;
+  --char-mobius-soft: rgba(232, 183, 221, 0.16);
+  --char-mobius-line: rgba(232, 183, 221, 0.4);
+  /* Itinerary pins: numbered stops pink-lavender, hotel pale yellow. */
+  --pin-bg: #e3a7d8;
+  --pin-ink: #3a2438;
+  --pin-border: #343f49;
+  --pin-hotel-bg: #f2e2a4;
+  --pin-hotel-ink: #3a454f;
+  --pin-ring: rgba(227, 167, 216, 0.55);
+}
+
+/* Monochrome (leftmost in the picker): the earlier white/black look —
+   light grey ground, white cards, thin black outlines, black pill
+   buttons — with one stylish red (#c1272d) as the 差し色. Black
+   stays the main accent (buttons, nav, selected pills); red carries
+   the script headings, weekday, hearts, sparkles, stamp ink, the
+   meter's end, the stitched title's far end and the itinerary pins.
+   The plushies/Billy stay faded to blend in, as they were then. */
+:root[data-theme="mono"] {
+  color-scheme: light;
+  --bg: #f3f3f1;
+  --bg2: #e8e8e5;
+  --surface: rgba(255, 255, 255, 0.96);
+  --surface-solid: #ffffff;
+  --text: #161616;
+  --dim: #5f5f5c;
+  --ink-soft: #333331;
+  --placeholder: #a3a39e;
+  /* thin black outlines, like the earlier minimal UI */
+  --border: rgba(22, 22, 22, 0.75);
+  --border-soft: rgba(22, 22, 22, 0.38);
+  --line-soft: rgba(22, 22, 22, 0.14);
+  /* black pill buttons / selected states */
+  --accent: #161616;
+  --on-accent: #ffffff;
+  /* the red 差し色 */
+  --accent2: #c1272d;
+  --accent2-soft: rgba(193, 39, 45, 0.1);
+  --accent2-line: rgba(193, 39, 45, 0.55);
+  --on-accent2: #ffffff;
+  --meter-to: #c1272d;
+  --pink: #c1272d;
+  --sparkle: #c1272d;
+  --gold: #c1272d;
+  --amber: #9e1b25;
+  --script: #c1272d;
+  /* weekday red against the black clock numerals */
+  --weekday: #c1272d;
+  /* visiting banner ink: readable on the cream/grey pill, never
+     the pale accent-button color */
+  --banner-ink: #c1272d;
+  --chip: #ececea;
+  --bubble: #f0f0ee;
+  --input-bg: rgba(255, 255, 255, 0.92);
+  --wash: rgba(22, 22, 22, 0.045);
+  --track: rgba(22, 22, 22, 0.13);
+  --halftone: rgba(193, 39, 45, 0.1);
+  --hero-bg: #ffffff;
+  --hero-veil: linear-gradient(to bottom, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.55), rgba(243, 243, 241, 0.94));
+  --hero-img-opacity: 0.16;
+  --ambient-veil: linear-gradient(to bottom, rgba(243, 243, 241, 0.72), rgba(243, 243, 241, 0.86), rgba(232, 232, 229, 0.96));
+  --trip-paper: linear-gradient(rgba(22, 22, 22, 0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(22, 22, 22, 0.07) 1px, transparent 1px), linear-gradient(165deg, #ffffff, #f1f1ee);
+  --paper-cell: rgba(22, 22, 22, 0.04);
+  --tarot-bg: linear-gradient(165deg, #ffffff, #ececea);
+  --stamp-bg: rgba(193, 39, 45, 0.06);
+  --stamp-ink: #c1272d;
+  --billy-disc: radial-gradient(circle at 50% 38%, rgba(193, 39, 45, 0.14), rgba(193, 39, 45, 0.05) 62%, rgba(193, 39, 45, 0) 78%);
+  --mascot-filter: saturate(0.62) brightness(1.04) contrast(0.96) drop-shadow(0 10px 14px rgba(22, 22, 22, 0.2));
+  --billy-filter: saturate(0.55) brightness(1.05) contrast(0.96) drop-shadow(0 6px 10px rgba(22, 22, 22, 0.16));
+  /* stitched trip title runs black into red */
+  --stitch-from: 22 22 22;
+  --stitch-to: 193 39 45;
+  --char-roki: #161616;
+  --char-roki-soft: rgba(22, 22, 22, 0.07);
+  --char-roki-line: rgba(22, 22, 22, 0.4);
+  --char-thor: #6e6e6a;
+  --char-thor-soft: rgba(110, 110, 106, 0.12);
+  --char-thor-line: rgba(110, 110, 106, 0.45);
+  --char-mobius: #c1272d;
+  --char-mobius-soft: rgba(193, 39, 45, 0.1);
+  --char-mobius-line: rgba(193, 39, 45, 0.45);
+  /* Itinerary pins: numbered stops red, hotel black. */
+  --pin-bg: #c1272d;
+  --pin-ink: #ffffff;
+  --pin-border: #ffffff;
+  --pin-hotel-bg: #161616;
+  --pin-hotel-ink: #ffffff;
+  --pin-ring: rgba(193, 39, 45, 0.4);
+}
+
+/* Snappy cross-fade when the theme is switched in the menu: every
+   color — background, border, text, fill, stroke, buttons included —
+   settles at the same speed (0.2s), so the text color never lags
+   behind or races ahead of the surfaces around it. Elements with
+   their own inline transition keep theirs. */
+*, *::before, *::after {
+  transition-property: background-color, border-color, color, fill, stroke;
+  transition-duration: 0.2s;
+  transition-timing-function: ease;
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  /* 游ゴシック体 everywhere Japanese appears, regular weight (400 —
+     medium/bold read too heavy for Japanese in this UI) */
+  font-family: var(--font-ja);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+/* Form controls and buttons must not fall back to a browser-default
+   Japanese font: inherit the Yu Gothic stack (dialogue, bubbles, chips,
+   banners, inputs and chat all sit on the body stack). */
+button, input, textarea, select, option {
+  font-family: inherit;
+}
+
+/* Elegant calligraphic script (筆記体, tinted per theme — burnt
+   orange on TVA, pink on Meadow/Run Away, red on Mono): Afterglow plus the small
+   headings/labels and the clock's weekday. Any Japanese glyph that lands
+   here falls back to Yu Gothic. */
+.font-script {
+  font-family: "Pinyon Script", YuGothic, "Yu Gothic", "游ゴシック体", "游ゴシック", cursive;
+  color: var(--script);
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* Home weekday only: contrasting accent color, never the clock's
+   color, in every theme (see --weekday per theme above). */
+.home-weekday {
+  color: var(--weekday);
+}
+
+/* Elegant serif for the clock's small date line. */
+.font-serif-poster {
+  font-family: "Cormorant Garamond", YuGothic, "Yu Gothic", "游ゴシック体", "游ゴシック", serif;
+  letter-spacing: 0.01em;
+}
+
+/* Pretty bold serif for the clock numerals. */
+.font-clock {
+  font-family: "Playfair Display", YuGothic, "Yu Gothic", "游ゴシック体", "游ゴシック", serif;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+/* Placeholders stay plain upright, like the rest of the UI text. */
+input::placeholder, textarea::placeholder {
+  font-family: inherit;
+  font-style: normal;
+  font-size: inherit;
+}
+.ja-ph::placeholder {
+  font-family: inherit;
+  font-style: normal;
+  font-size: inherit;
+}
+
+/* Ordinary upright English UI text (buttons, dates, counts, names...):
+   Jost light/medium with letterspacing, matching the schedule date strip
+   — never bold gothic. Italic sans is reserved for .font-italic-sans
+   below; Japanese fallback stays Yu Gothic. */
+.font-en {
+  font-family: "Jost", YuGothic, "Yu Gothic", "游ゴシック体", "游ゴシック", sans-serif;
+  font-style: normal;
+  letter-spacing: 0.05em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Schedule date strip only: elegant geometric sans, never bold. */
+.font-date {
+  font-family: "Jost", YuGothic, "Yu Gothic", "游ゴシック体", "游ゴシック", sans-serif;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Clean regular-width italic sans, regular weight: ONLY the menu buttons
+   and the name pills under the plushies. Japanese fallback is Yu Gothic. */
+.font-italic-sans {
+  font-family: "Roboto", YuGothic, "Yu Gothic", "游ゴシック体", "游ゴシック", sans-serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+
+/* Elegant italic serif (Playfair Display Italic): only the spots the user
+   pointed at — to-do date / "N left" / "Let's begin", and the chat
+   header's Clear history button, the three names, and Online. Japanese
+   fallback stays Yu Gothic. */
+.font-italic-serif {
+  font-family: "Playfair Display", YuGothic, "Yu Gothic", "游ゴシック体", "游ゴシック", serif;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+/* Diary calendar only: Impact-like condensed bold (Anton). */
+.font-condensed {
+  font-family: "Anton", Impact, YuGothic, "Yu Gothic", "游ゴシック体", "游ゴシック", sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}
+
+.glass {
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+/* Cute checkbox check mark: dark on the pale accent pills of the
+   dark themes, white on Monochrome's black pill (a data-URI can't read
+   vars, so each theme names its check color). */
+.cute-checkbox:checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+}
+:root[data-theme="tva"] .cute-checkbox:checked,
+:root:not([data-theme]) .cute-checkbox:checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2346351f' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+}
+:root[data-theme="meadow"] .cute-checkbox:checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235a2f3f' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+}
+:root[data-theme="finelove"] .cute-checkbox:checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233a454f' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+}
+:root[data-theme="mono"] .cute-checkbox:checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+}
+
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.16;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
+
+:root[data-theme="finelove"] .grain::after {
+  mix-blend-mode: screen;
+  opacity: 0.08;
+}
+
+.halftone {
+  background-image: radial-gradient(var(--halftone) 1px, transparent 1.4px);
+  background-size: 9px 9px;
+}
+
+@keyframes floaty {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+@keyframes glowpulse {
+  0%, 100% { filter: drop-shadow(0 6px 8px rgba(0,0,0,0.16)); }
+  50% { filter: drop-shadow(0 9px 12px rgba(0,0,0,0.2)); }
+}
+@keyframes twinkle {
+  0%, 100% { opacity: 0.25; transform: scale(0.8) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.15) rotate(20deg); }
+}
+@keyframes bobble {
+  0%, 100% { transform: translateY(0) scale(1); }
+  30% { transform: translateY(-10px) scale(1.06); }
+  60% { transform: translateY(2px) scale(0.98); }
+}
+@keyframes typingdot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+@keyframes fadeup {
+  from { opacity: 0; transform: translateY(10px); }
+  /* transform:none (not translateY(0)) so the finished animation leaves no
+     containing block behind for fixed dialogs inside the animated screen */
+  to { opacity: 1; transform: none; }
+}
+/* Home clock colon: soft fade blink, once per second (no seconds shown). */
+@keyframes colonblink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.15; }
+}
+.anim-floaty { animation: floaty 4.5s ease-in-out infinite; }
+.anim-glow { animation: glowpulse 3.6s ease-in-out infinite; }
+.anim-twinkle { animation: twinkle 2.8s ease-in-out infinite; }
+.anim-bobble { animation: bobble 0.7s ease-in-out; }
+.anim-fadeup { animation: fadeup 0.45s ease-out both; }
+/* A visitor arriving in the hall fades/rises in. Fill is backwards only,
+   so once it finishes the leaving slide/fade (inline transform) works. */
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+.anim-arrive { animation: arrive 0.7s ease-out backwards; }
+/* Diary speech bubble: pops out of the tapped calendar day (the
+   transform-origin is set inline at the bubble's tail). */
+@keyframes bubblepop {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+.anim-bubblepop { animation: bubblepop 0.22s ease-out backwards; }
+.anim-colon { animation: colonblink 1s ease-in-out infinite; }
+/* Trip-card stamps: only the circular rim text slowly rotates; the
+   center number / plane (siblings of the svg) stay still. */
+@keyframes stampspin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.anim-stamp-spin {
+  transform-origin: 50% 50%;
+  animation: stampspin 28s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-floaty, .anim-glow, .anim-twinkle, .anim-bobble, .anim-fadeup, .anim-arrive, .anim-bubblepop, .anim-colon, .anim-stamp-spin { animation: none; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; }
+}
+
+@layer base {
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
+    min-height: 2.25rem;
+  }
+  input, textarea, select {
+    /* color-scheme comes from the active theme on :root */
+    min-width: 0;
+  }
+  /* iOS date/time inputs have a large intrinsic width and overflow their
+     grid column without this; appearance:none lets them shrink to fit. */
+  input[type="date"], input[type="time"] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    max-width: 100%;
+  }
+  input[type="date"]::-webkit-date-and-time-value,
+  input[type="time"]::-webkit-date-and-time-value {
+    text-align: left;
+    min-height: 1.4em;
+  }
+}
+
+/* Trial restyle: cards/panels get a modest radius like the reference
+   photos instead of very round corners. Pill buttons/chips/nav
+   (rounded-full) and small radii (inputs, checkbox, trip card) keep
+   their shape. Unlayered so it wins over the Tailwind utilities. */
+[class*="rounded-[36px]"], [class*="rounded-[30px]"],
+[class*="rounded-[28px]"], [class*="rounded-[26px]"],
+[class*="rounded-[24px]"], [class*="rounded-[22px]"] {
+  border-radius: 16px;
+}
+[class*="rounded-[20px]"] {
+  border-radius: 14px;
+}
+[class*="rounded-[18px]"] {
+  border-radius: 12px;
+}
