@@ -4,7 +4,7 @@
 // page is network-first, meaning a fresh upload shows up on the next
 // open even when sw.js itself was not re-uploaded, and the cached
 // copy keeps the app working offline. Manifest/icons are cache-first.
-const VERSION = "dayfold-7f1cd433e7";
+const VERSION = "dayfold-3ec7f4d4cc";
 const FILES = [
   ".",
   "index.html",
